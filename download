@@ -1,0 +1,38 @@
+import React from 'react';
+import { Product } from '../types';
+import { ProductCard } from './ProductCard';
+
+interface ProductGridProps {
+  products: Product[];
+  title?: string;
+}
+
+export const ProductGrid: React.FC<ProductGridProps> = ({ products, title }) => {
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      {title && (
+        <div className="flex justify-between items-end mb-12">
+          <div>
+            <h2 className="text-3xl font-serif font-bold text-stone-900 mb-2">{title}</h2>
+            <div className="h-1 w-12 bg-stone-900 rounded-full"></div>
+          </div>
+          <a href="#" className="text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors underline underline-offset-8">
+            View All Products
+          </a>
+        </div>
+      )}
+      
+      {products.length === 0 ? (
+        <div className="text-center py-20 bg-stone-50 rounded-3xl border border-dashed border-stone-200">
+          <p className="text-stone-500 italic">No products found. Start by adding some!</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-12">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};

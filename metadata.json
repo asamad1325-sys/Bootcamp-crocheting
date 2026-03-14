@@ -1,0 +1,7 @@
+{
+  "name": "Stitch & Soul",
+  "description": "A modern marketplace for handmade crocheted products, connecting independent creators with craft lovers.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}

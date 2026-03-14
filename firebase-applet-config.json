@@ -1,0 +1,50 @@
+import { addProduct } from './productService';
+
+const SEED_PRODUCTS = [
+  {
+    sellerId: 'system',
+    sellerName: 'Emma Craft',
+    title: 'Boho Chic Shoulder Bag',
+    description: 'A beautifully hand-crocheted shoulder bag with intricate patterns and sturdy lining.',
+    price: 45,
+    category: 'Accessories',
+    images: ['https://images.unsplash.com/photo-1614676471928-2ed0ad1061a4?auto=format&fit=crop&q=80&w=800'],
+    stock: 5
+  },
+  {
+    sellerId: 'system',
+    sellerName: 'Liam Knits',
+    title: 'Cozy Chunky Knit Blanket',
+    description: 'Ultra-soft chunky knit blanket perfect for chilly evenings. Made with premium wool blend.',
+    price: 120,
+    category: 'Home Decor',
+    images: ['https://images.unsplash.com/photo-1580301762395-21ce84d00bc6?auto=format&fit=crop&q=80&w=800'],
+    stock: 2
+  },
+  {
+    sellerId: 'system',
+    sellerName: 'Sophia Bloom',
+    title: 'Pastel Baby Booties',
+    description: 'Adorable handmade booties for newborns. Soft, breathable, and stylish.',
+    price: 25,
+    category: 'Apparel',
+    images: ['https://images.unsplash.com/photo-1522771935876-24971189b258?auto=format&fit=crop&q=80&w=800'],
+    stock: 10
+  },
+  {
+    sellerId: 'system',
+    sellerName: 'Noah Yarn',
+    title: 'Amigurumi Fox Plush',
+    description: 'Hand-crocheted fox plushie. Safe for children and makes a perfect gift.',
+    price: 35,
+    category: 'Toys',
+    images: ['https://images.unsplash.com/photo-1615486511484-92e172cc4fe0?auto=format&fit=crop&q=80&w=800'],
+    stock: 8
+  }
+];
+
+export const seedDatabase = async () => {
+  for (const product of SEED_PRODUCTS) {
+    await addProduct(product as any);
+  }
+};

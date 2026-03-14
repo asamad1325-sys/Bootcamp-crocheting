@@ -1,0 +1,143 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {uid}
+// Fields:
+//   - uid: string (required) - Firebase Auth UID
+//   - displayName: string (optional) - User's full name
+//   - email: string (required, email format) - User's email
+//   - photoURL: string (optional, url format) - Profile picture URL
+//   - role: string (required, enum: buyer, seller, admin) - User role
+//   - bio: string (optional) - Seller bio
+//   - createdAt: timestamp (required) - Account creation date
+//
+// Collection: products
+// Document ID: {productId}
+// Fields:
+//   - sellerId: string (required) - UID of the seller
+//   - sellerName: string (required) - Name of the seller
+//   - title: string (required) - Product title
+//   - description: string (required) - Product description
+//   - price: number (required, positive) - Price in USD
+//   - category: string (required) - Product category
+//   - images: list (required, strings) - URLs of product images
+//   - stock: int (required, non-negative) - Available quantity
+//   - createdAt: timestamp (required) - Listing date
+//
+// Collection: orders
+// Document ID: {orderId}
+// Fields:
+//   - buyerId: string (required) - UID of the buyer
+//   - items: list (required, objects) - Items purchased
+//   - totalAmount: number (required, positive) - Total price paid
+//   - status: string (required, enum: pending, shipped, delivered, cancelled)
+//   - createdAt: timestamp (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "asamad1325@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.role in ['buyer', 'seller', 'admin'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'price', 'category', 'images', 'stock', 'createdAt']) &&
+             data.sellerId == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 100 &&
+             data.description is string && data.description.size() > 0 && data.description.size() < 2000 &&
+             data.price is number && data.price > 0 &&
+             data.stock is int && data.stock >= 0 &&
+             data.images is list && data.images.size() > 0 && data.images.size() <= 5 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['buyerId', 'items', 'totalAmount', 'status', 'createdAt']) &&
+             data.buyerId == request.auth.uid &&
+             data.totalAmount is number && data.totalAmount > 0 &&
+             data.status in ['pending', 'shipped', 'delivered', 'cancelled'] &&
+             data.items is list && data.items.size() > 0 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Users can read their own profile. Public profiles (sellers) can be read by anyone.
+      allow read: if isAuthenticated() && (isOwner(userId) || resource.data.role == 'seller' || isAdmin());
+      
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && 
+                    (request.resource.data.role != 'admin' || isAdmin());
+      
+      allow update: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) &&
+                    (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /products/{productId} {
+      allow read: if true; // Products are public
+      
+      allow create: if isAuthenticated() && isValidProduct(request.resource.data) && 
+                    (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'seller' || isAdmin());
+      
+      allow update: if isAuthenticated() && (resource.data.sellerId == request.auth.uid || isAdmin()) && 
+                    isValidProduct(request.resource.data);
+      
+      allow delete: if isAuthenticated() && (resource.data.sellerId == request.auth.uid || isAdmin());
+    }
+
+    match /orders/{orderId} {
+      // Buyers can read their own orders. Sellers can read orders containing their products (simplified to buyer/admin for now).
+      allow read: if isAuthenticated() && (resource.data.buyerId == request.auth.uid || isAdmin());
+      
+      allow create: if isAuthenticated() && isValidOrder(request.resource.data);
+      
+      allow update: if isAuthenticated() && isAdmin(); // Only admins can update order status for now
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
